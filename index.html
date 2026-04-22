@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Registro de Cursos</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -232,6 +232,15 @@
     margin-bottom: 16px;
   }
   #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #qr-reader {
+    width: 100% !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  #qr-reader video { border-radius: 12px !important; }
+  #qr-reader__scan_region { border-radius: 12px !important; }
+  #qr-reader__dashboard { display: none !important; }
+
   .scanner-overlay {
     position: absolute;
     inset: 0;
@@ -502,14 +511,7 @@
 
     <div id="scannerActive" style="display:none">
       <div class="scanner-wrapper">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="canvas" style="display:none"></canvas>
-        <div class="scanner-overlay">
-          <div class="scan-frame">
-            <span></span>
-            <div class="scan-line"></div>
-          </div>
-        </div>
+        <div id="qr-reader"></div>
       </div>
 
       <div class="scanner-status status-waiting" id="scannerStatus">
@@ -522,9 +524,10 @@
         <div class="last-scan-detail" id="lastScanDetail">—</div>
       </div>
 
-      <button class="btn btn-danger" onclick="stopScanner()" style="margin-top:4px">
-        ⏹ Detener cámara
-      </button>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-outline" onclick="flipCamera()" style="flex:1">🔄 Voltear cámara</button>
+        <button class="btn btn-danger" onclick="stopScanner()" style="flex:1">⏹ Detener</button>
+      </div>
     </div>
 
     <div id="scannerInactive">
@@ -572,10 +575,6 @@
 // ─── STATE ───────────────────────────────────────────────────
 let cursoData = null;
 let registros  = [];
-let scanning   = false;
-let stream     = null;
-let animFrame  = null;
-let lastScanned = null;
 let cooldown   = false;
 
 // ─── QR FIELD ORDER ──────────────────────────────────────────
@@ -631,55 +630,55 @@ function guardarCurso() {
 }
 
 // ─── SCANNER ──────────────────────────────────────────────────
+let html5QrCode = null;
+let camaraActual = 'environment';
+
 function startScanner() {
   if (!cursoData) {
     document.getElementById('alertNoCurso').style.display = 'block';
-    document.getElementById('scannerInactive').style.display = 'none';
     return;
   }
   document.getElementById('alertNoCurso').style.display = 'none';
   document.getElementById('scannerInactive').style.display = 'none';
   document.getElementById('scannerActive').style.display = 'block';
 
-  const video = document.getElementById('video');
-  navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
-  }).then(s => {
-    stream = s;
-    video.srcObject = s;
-    video.play();
-    scanning = true;
-    requestAnimationFrame(tick);
-  }).catch(err => {
-    setStatus('error', '❌ No se pudo acceder a la cámara: ' + err.message);
+  html5QrCode = new Html5Qrcode("qr-reader");
+  html5QrCode.start(
+    { facingMode: camaraActual },
+    { fps: 15, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+    (decodedText) => {
+      if (!cooldown) procesarQR(decodedText);
+    }
+  ).catch(err => {
+    setStatus('error', '❌ Error al iniciar cámara. Verifica los permisos.');
+    console.error(err);
   });
 }
 
 function stopScanner() {
-  scanning = false;
-  if (animFrame) cancelAnimationFrame(animFrame);
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => {
+      html5QrCode = null;
+    }).catch(() => { html5QrCode = null; });
+  }
   document.getElementById('scannerActive').style.display = 'none';
   document.getElementById('scannerInactive').style.display = 'block';
+  setStatus('waiting', 'Apunta la cámara al código QR del empleado');
 }
 
-function tick() {
-  if (!scanning) return;
-  animFrame = requestAnimationFrame(tick);
-
-  const video  = document.getElementById('video');
-  const canvas = document.getElementById('canvas');
-  if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
-
-  canvas.width  = video.videoWidth;
-  canvas.height = video.videoHeight;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
-
-  if (code && !cooldown) {
-    procesarQR(code.data);
+function flipCamera() {
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => {
+      camaraActual = camaraActual === 'environment' ? 'user' : 'environment';
+      html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCode.start(
+        { facingMode: camaraActual },
+        { fps: 15, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+        (decodedText) => {
+          if (!cooldown) procesarQR(decodedText);
+        }
+      ).catch(err => setStatus('error', '❌ Error al cambiar cámara.'));
+    });
   }
 }
 
