@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Registro de Cursos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1f2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(124,58,237,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 0 0 80px; }
+
+  /* HEADER */
+  .header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,15,30,0.95);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo h1 { font-family: var(--font-head); font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo h1 span { color: var(--accent); }
+  .badge-count {
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    min-width: 32px;
+    text-align: center;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 16px 20px 0;
+    position: sticky;
+    top: 73px;
+    z-index: 99;
+    background: rgba(10,15,30,0.97);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  /* PANELS */
+  .panel { display: none; padding: 20px; }
+  .panel.active { display: block; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  /* FORM */
+  .form-grid { display: flex; flex-direction: column; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+  input::placeholder { color: var(--text-muted); }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  .btn {
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    width: 100%;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: var(--bg);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-success {
+    background: linear-gradient(135deg, var(--success), #059669);
+    color: white;
+  }
+  .btn-danger {
+    background: var(--surface2);
+    color: var(--danger);
+    border: 1px solid var(--border);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  /* CURSO CARD */
+  .curso-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .curso-card.visible { display: block; }
+  .curso-card-title {
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--accent);
+  }
+  .curso-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .chip span { color: var(--text); font-weight: 500; }
+
+  /* SCANNER */
+  .scanner-wrapper {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 1;
+    margin-bottom: 16px;
+  }
+  #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scanner-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .scan-frame {
+    width: 65%;
+    aspect-ratio: 1;
+    position: relative;
+  }
+  .scan-frame::before, .scan-frame::after,
+  .scan-frame > span::before, .scan-frame > span::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+  .scan-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .scan-frame::after  { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+  .scan-frame > span::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+  .scan-frame > span::after  { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanMove 2s linear infinite;
+    top: 0;
+  }
+  @keyframes scanMove {
+    0% { top: 0; opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  .scanner-status {
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .status-waiting { background: rgba(100,116,139,0.15); color: var(--text-muted); }
+  .status-success { background: rgba(16,185,129,0.15); color: var(--success); }
+  .status-error   { background: rgba(239,68,68,0.15);  color: var(--danger); }
+  .status-dup     { background: rgba(245,158,11,0.15); color: var(--warning); }
+
+  /* LAST SCAN */
+  .last-scan {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .last-scan.visible { display: block; }
+  .last-scan-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .last-scan-name { font-family: var(--font-head); font-size: 20px; font-weight: 700; }
+  .last-scan-detail { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  /* RECORDS TABLE */
+  .records-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .records-count {
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .records-count small { font-size: 13px; color: var(--text-muted); font-family: var(--font-body); font-weight: 400; }
+
+  .record-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .record-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+    color: white;
+  }
+  .record-info { flex: 1; min-width: 0; }
+  .record-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .record-sub  { font-size: 12px; color: var(--text-muted); }
+  .record-time { font-size: 11px; color: var(--text-muted); text-align: right; flex-shrink: 0; }
+  .record-del  {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 16px; padding: 4px;
+    transition: color 0.2s;
+  }
+  .record-del:hover { color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+
+  /* EXPORT SECTION */
+  .export-section {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 12px 20px;
+    background: rgba(10,15,30,0.97);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  /* Fix for center alignment on wide screens */
+  @media (min-width: 480px) {
+    .export-section { left: 50%; transform: translateX(-50%); width: 480px; }
+  }
+
+  .export-row { display: flex; gap: 10px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: var(--success);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-weight: 600;
+    font-size: 14px;
+    z-index: 9999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* CAMERA OFF */
+  .camera-placeholder {
+    aspect-ratio: 1;
+    background: var(--surface);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .camera-placeholder .cam-icon { font-size: 48px; opacity: 0.3; }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Alert banner */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); color: var(--warning); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">📋</div>
+        <h1>Registro<span>QR</span></h1>
+      </div>
+      <div class="badge-count" id="badgeCount">0</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('curso')">⚙️ Curso</button>
+    <button class="tab" onclick="switchTab('scanner')">📷 Escanear</button>
+    <button class="tab" onclick="switchTab('registros')">📋 Registros</button>
+  </div>
+
+  <!-- TAB: CURSO -->
+  <div class="panel active" id="tab-curso">
+    <p class="section-title">Datos del Curso</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nombre del Curso</label>
+        <input type="text" id="nombreCurso" placeholder="Ej. Seguridad Industrial">
+      </div>
+      <div class="form-group">
+        <label>Área que Imparte</label>
+        <input type="text" id="areaImparte" placeholder="Ej. Recursos Humanos">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Código / Codificación</label>
+          <input type="text" id="codigo" placeholder="Ej. SI-2024">
+        </div>
+        <div class="form-group">
+          <label>Revisión</label>
+          <input type="number" id="revision" placeholder="1" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Facilitador</label>
+        <input type="text" id="facilitador" placeholder="Nombre del facilitador">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Evaluación</label>
+          <select id="evaluacion">
+            <option value="">-- Seleccionar --</option>
+            <option value="Si">Sí</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Duración (min)</label>
+          <input type="number" id="duracion" placeholder="60" min="1">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="guardarCurso()">Guardar y comenzar escaneo →</button>
+    </div>
+  </div>
+
+  <!-- TAB: SCANNER -->
+  <div class="panel" id="tab-scanner">
+
+    <div class="curso-card" id="cursoCard">
+      <div class="curso-card-title" id="cursoCardNombre">—</div>
+      <div class="curso-meta" id="cursoCardMeta"></div>
+    </div>
+
+    <div id="alertNoCurso" class="alert alert-warning" style="display:none">
+      ⚠️ Primero configura los datos del curso en la pestaña <strong>Curso</strong>.
+    </div>
+
+    <div id="scannerActive" style="display:none">
+      <div class="scanner-wrapper">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas" style="display:none"></canvas>
+        <div class="scanner-overlay">
+          <div class="scan-frame">
+            <span></span>
+            <div class="scan-line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scanner-status status-waiting" id="scannerStatus">
+        Apunta la cámara al código QR del empleado
+      </div>
+
+      <div class="last-scan" id="lastScan">
+        <div class="last-scan-title">Último registro</div>
+        <div class="last-scan-name" id="lastScanName">—</div>
+        <div class="last-scan-detail" id="lastScanDetail">—</div>
+      </div>
+
+      <button class="btn btn-danger" onclick="stopScanner()" style="margin-top:4px">
+        ⏹ Detener cámara
+      </button>
+    </div>
+
+    <div id="scannerInactive">
+      <div class="camera-placeholder">
+        <div class="cam-icon">📷</div>
+        <p>Cámara desactivada</p>
+      </div>
+      <button class="btn btn-primary" onclick="startScanner()">
+        ▶ Activar cámara
+      </button>
+    </div>
+
+  </div>
+
+  <!-- TAB: REGISTROS -->
+  <div class="panel" id="tab-registros">
+    <div class="records-header">
+      <div>
+        <div class="records-count" id="recordCount">0 <small>registros</small></div>
+      </div>
+      <button class="btn btn-danger" onclick="limpiarRegistros()" style="width:auto;padding:8px 14px;font-size:12px">🗑 Limpiar todo</button>
+    </div>
+    <div id="recordsList">
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <p>Aún no hay registros.<br>Escanea códigos QR para comenzar.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- EXPORT BAR -->
+<div class="export-section">
+  <div class="export-row">
+    <button class="btn btn-outline" onclick="switchTab('scanner')" style="flex:0 0 auto;padding:14px 16px">📷</button>
+    <button class="btn btn-success" onclick="exportarCSV()">⬇ Exportar CSV (<span id="exportCount">0</span>)</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Registrado correctamente</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+let cursoData = null;
+let registros  = [];
+let scanning   = false;
+let stream     = null;
+let animFrame  = null;
+let lastScanned = null;
+let cooldown   = false;
+
+// ─── QR FIELD ORDER ──────────────────────────────────────────
+// Ajusta este array si el orden de tu QR es diferente
+const QR_FIELDS = ['ID_usuario','Nombre completo','Puesto','Lider','Sector','Cuenta','Fecha de ingreso'];
+
+// ─── TABS ─────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['curso','scanner','registros'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ─── CURSO ────────────────────────────────────────────────────
+function guardarCurso() {
+  const fields = {
+    'Nombre curso':    document.getElementById('nombreCurso').value.trim(),
+    'Area que imparte':document.getElementById('areaImparte').value.trim(),
+    'Codigo/codificacion': document.getElementById('codigo').value.trim(),
+    'Revision':        document.getElementById('revision').value.trim(),
+    'Facilitador':     document.getElementById('facilitador').value.trim(),
+    'Evaluacion(si o no)': document.getElementById('evaluacion').value,
+    'Duracion (min)':  document.getElementById('duracion').value.trim(),
+  };
+
+  for (const [k, v] of Object.entries(fields)) {
+    if (!v) { showToast('⚠️ Completa el campo: ' + k, 'warning'); return; }
+  }
+
+  cursoData = fields;
+
+  // Update card
+  document.getElementById('cursoCardNombre').textContent = fields['Nombre curso'];
+  const meta = document.getElementById('cursoCardMeta');
+  meta.innerHTML = '';
+  const chips = [
+    ['Área', fields['Area que imparte']],
+    ['Código', fields['Codigo/codificacion']],
+    ['Rev.', fields['Revision']],
+    ['Duración', fields['Duracion (min)'] + ' min'],
+    ['Evaluación', fields['Evaluacion(si o no)']],
+  ];
+  chips.forEach(([k,v]) => {
+    meta.innerHTML += `<div class="chip">${k}: <span>${v}</span></div>`;
+  });
+  document.getElementById('cursoCard').classList.add('visible');
+
+  showToast('✅ Curso guardado');
+  switchTab('scanner');
+}
+
+// ─── SCANNER ──────────────────────────────────────────────────
+function startScanner() {
+  if (!cursoData) {
+    document.getElementById('alertNoCurso').style.display = 'block';
+    document.getElementById('scannerInactive').style.display = 'none';
+    return;
+  }
+  document.getElementById('alertNoCurso').style.display = 'none';
+  document.getElementById('scannerInactive').style.display = 'none';
+  document.getElementById('scannerActive').style.display = 'block';
+
+  const video = document.getElementById('video');
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+  }).then(s => {
+    stream = s;
+    video.srcObject = s;
+    video.play();
+    scanning = true;
+    requestAnimationFrame(tick);
+  }).catch(err => {
+    setStatus('error', '❌ No se pudo acceder a la cámara: ' + err.message);
+  });
+}
+
+function stopScanner() {
+  scanning = false;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  document.getElementById('scannerActive').style.display = 'none';
+  document.getElementById('scannerInactive').style.display = 'block';
+}
+
+function tick() {
+  if (!scanning) return;
+  animFrame = requestAnimationFrame(tick);
+
+  const video  = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+
+  if (code && !cooldown) {
+    procesarQR(code.data);
+  }
+}
+
+function procesarQR(raw) {
+  const parts = raw.split(',').map(s => s.trim());
+
+  if (parts.length < QR_FIELDS.length) {
+    setStatus('error', `❌ QR inválido (${parts.length} campos, se esperan ${QR_FIELDS.length})`);
+    triggerCooldown(2000);
+    return;
+  }
+
+  const id = parts[0];
+
+  // Duplicate check
+  if (registros.find(r => r['ID_usuario'] == id)) {
+    setStatus('dup', '⚠️ Este empleado ya fue registrado');
+    triggerCooldown(2500);
+    return;
+  }
+
+  const now = new Date();
+  const fechaHora = formatDateTime(now);
+
+  const registro = { ...cursoData };
+  QR_FIELDS.forEach((field, i) => { registro[field] = parts[i] || ''; });
+  registro['Fecha y hora en la que se realizo el escaneado'] = fechaHora;
+
+  registros.push(registro);
+
+  // UI feedback
+  setStatus('success', `✅ Registrado: ${registro['Nombre completo']}`);
+  triggerCooldown(2000);
+
+  // Last scan
+  const ls = document.getElementById('lastScan');
+  ls.classList.add('visible');
+  document.getElementById('lastScanName').textContent = registro['Nombre completo'];
+  document.getElementById('lastScanDetail').textContent = `${registro['Puesto']} · ${registro['Sector']} · ${fechaHora}`;
+
+  updateBadge();
+  renderRegistros();
+  showToast(`✅ ${registro['Nombre completo']}`);
+}
+
+function triggerCooldown(ms) {
+  cooldown = true;
+  setTimeout(() => {
+    cooldown = false;
+    setStatus('waiting', 'Apunta la cámara al código QR del empleado');
+  }, ms);
+}
+
+function setStatus(type, msg) {
+  const el = document.getElementById('scannerStatus');
+  el.className = 'scanner-status status-' + type;
+  el.textContent = msg;
+}
+
+// ─── RECORDS ──────────────────────────────────────────────────
+function renderRegistros() {
+  const list = document.getElementById('recordsList');
+  document.getElementById('recordCount').innerHTML = registros.length + ' <small>registros</small>';
+  document.getElementById('exportCount').textContent = registros.length;
+  document.getElementById('badgeCount').textContent  = registros.length;
+
+  if (registros.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">👥</div><p>Aún no hay registros.<br>Escanea códigos QR para comenzar.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = registros.map((r, i) => {
+    const initials = (r['Nombre completo'] || '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    const time = (r['Fecha y hora en la que se realizo el escaneado'] || '').split(' ')[1] || '';
+    return `
+      <div class="record-item">
+        <div class="record-avatar">${initials}</div>
+        <div class="record-info">
+          <div class="record-name">${r['Nombre completo']}</div>
+          <div class="record-sub">${r['Puesto']} · ${r['Sector']}</div>
+        </div>
+        <div class="record-time">${time}</div>
+        <button class="record-del" onclick="eliminarRegistro(${i})" title="Eliminar">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function eliminarRegistro(i) {
+  if (confirm('¿Eliminar este registro?')) {
+    registros.splice(i, 1);
+    renderRegistros();
+    updateBadge();
+  }
+}
+
+function limpiarRegistros() {
+  if (registros.length === 0) return;
+  if (confirm(`¿Eliminar los ${registros.length} registros? Esta acción no se puede deshacer.`)) {
+    registros = [];
+    renderRegistros();
+    updateBadge();
+  }
+}
+
+function updateBadge() {
+  document.getElementById('badgeCount').textContent  = registros.length;
+  document.getElementById('exportCount').textContent = registros.length;
+  document.getElementById('recordCount').innerHTML   = registros.length + ' <small>registros</small>';
+}
+
+// ─── EXPORT CSV ───────────────────────────────────────────────
+function exportarCSV() {
+  if (registros.length === 0) { showToast('⚠️ No hay registros para exportar', 'warning'); return; }
+
+  const headers = [
+    'Nombre curso','Area que imparte','Codigo/codificacion','Revision',
+    'Facilitador','Evaluacion(si o no)','Duracion (min)',
+    'ID_usuario','Nombre completo','Puesto','Lider','Sector','Cuenta',
+    'Fecha de ingreso','Fecha y hora en la que se realizo el escaneado'
+  ];
+
+  const rows = registros.map(r =>
+    headers.map(h => `"${(r[h] || '').toString().replace(/"/g,'""')}"`).join(',')
+  );
+
+  const csv = [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const now  = new Date();
+  const ts   = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+  a.href     = url;
+  a.download = `registro_${(cursoData?.['Nombre curso'] || 'curso').replace(/\s+/g,'_')}_${ts}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 CSV descargado correctamente');
+}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function formatDateTime(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type === 'warning' ? 'var(--warning)' : type === 'error' ? 'var(--danger)' : 'var(--success)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Initial render
+renderRegistros();
+</script>
+</body>
+</html>
